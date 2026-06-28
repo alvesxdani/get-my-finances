@@ -8,18 +8,23 @@ import { useCards } from '@/features/cards/hooks/useCards';
 import { usePeople } from '@/features/people/hooks/usePeople';
 import { AppDataContext } from '@/shared/context/AppDataContext';
 import { getCurrentInvoiceKey } from '@/features/expenses/utils/invoicePeriod';
+import { useCardNotifications } from '@/features/cards/hooks/useCardNotifications';
+import { useNotificationObserver } from '@/shared/hooks/useNotificationObserver';
 
 export default function TabsLayout() {
   const { user } = useAuth();
   const userId = user?.uid ?? null;
 
-  const { expenses, categories, loading: expensesLoading, addExpense, deleteExpense } = useExpenses(userId);
+  const { expenses, categories, loading: expensesLoading, addExpense, updateExpense, deleteExpense } = useExpenses(userId);
   const { cards, loading: cardsLoading, addCard, deleteCard } = useCards(userId);
   const { people, loading: peopleLoading, addPerson, updatePerson, deletePerson } = usePeople(userId);
 
   const [filterInvoiceKey, setFilterInvoiceKey] = useState(getCurrentInvoiceKey());
   const [filterPersonId, setFilterPersonId] = useState<string | null>(null);
   const [filterSearch, setFilterSearch] = useState('');
+
+  useNotificationObserver();
+  useCardNotifications(cards, cardsLoading);
 
   return (
     <AppDataContext.Provider
@@ -29,7 +34,7 @@ export default function TabsLayout() {
         filterInvoiceKey, setFilterInvoiceKey,
         filterPersonId, setFilterPersonId,
         filterSearch, setFilterSearch,
-        addExpense, deleteExpense, addCard, deleteCard, addPerson, updatePerson, deletePerson,
+        addExpense, updateExpense, deleteExpense, addCard, deleteCard, addPerson, updatePerson, deletePerson,
       }}
     >
       <Tabs
@@ -75,20 +80,20 @@ export default function TabsLayout() {
           }}
         />
         <Tabs.Screen
-          name="reports"
-          options={{
-            title: 'Relatórios',
-            tabBarIcon: ({ color, focused }) => (
-              <Icon name={focused ? 'file-chart' : 'file-chart-outline'} size={23} color={color} />
-            ),
-          }}
-        />
-        <Tabs.Screen
           name="people"
           options={{
             title: 'Pessoas',
             tabBarIcon: ({ color, focused }) => (
               <Icon name={focused ? 'account-group' : 'account-group-outline'} size={23} color={color} />
+            ),
+          }}
+        />
+        <Tabs.Screen
+          name="reports"
+          options={{
+            title: 'Relatórios',
+            tabBarIcon: ({ color, focused }) => (
+              <Icon name={focused ? 'file-chart' : 'file-chart-outline'} size={23} color={color} />
             ),
           }}
         />

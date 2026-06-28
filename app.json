@@ -2,7 +2,7 @@
   "expo": {
     "name": "Get My Finances",
     "slug": "get-my-finances",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "orientation": "portrait",
     "icon": "./assets/icons/icon.png",
     "scheme": "getmyfinances",
@@ -26,6 +26,7 @@
     "plugins": [
       "expo-router",
       "@react-native-google-signin/google-signin",
+      "expo-notifications",
       [
         "expo-splash-screen",
         {
