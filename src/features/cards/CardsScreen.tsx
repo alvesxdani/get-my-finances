@@ -10,6 +10,7 @@ import { Icon } from '@/shared/components/Icon';
 import { Toast } from '@/shared/components/Toast';
 import { FAB } from '@/shared/components/FAB';
 import { SkeletonCard } from '@/shared/components/Skeleton';
+import { getCardInvoiceTotal } from './utils/cardInvoice';
 
 interface CardsScreenProps {
   cards: Card[];
@@ -21,23 +22,6 @@ interface CardsScreenProps {
 
 function fmtCurrency(v: number) {
   return `R$ ${v.toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))/g, '.')}`;
-}
-
-function getCardInvoiceTotal(card: Card, expenses: Expense[]): number {
-  const now = new Date();
-  const month = now.getMonth();
-  const year = now.getFullYear();
-  const closingDate = new Date(year, month, card.closingDay);
-  const start = new Date(year, closingDate < now ? month - 1 : month - 2, card.closingDay + 1);
-  const end = closingDate < now ? closingDate : new Date(year, month - 1, card.closingDay);
-
-  return expenses
-    .filter((e) => {
-      if (e.cardId !== card.id) return false;
-      const d = new Date(e.date + 'T12:00:00');
-      return d >= start && d <= end;
-    })
-    .reduce((sum, e) => sum + e.amount, 0);
 }
 
 export function CardsScreen({ cards, expenses, loading, onAddCard, onDeleteCard }: CardsScreenProps) {
@@ -64,7 +48,7 @@ export function CardsScreen({ cards, expenses, loading, onAddCard, onDeleteCard 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.surface }}>
       <View style={{ padding: 18, paddingBottom: 12 }}>
-        <Text style={{ fontSize: 26, fontWeight: '500', color: colors.onSurface }}>Cartões</Text>
+        <Text style={{ fontSize: 26, fontWeight: '600', color: colors.onSurface }}>Cartões</Text>
       </View>
 
       <ScrollView
