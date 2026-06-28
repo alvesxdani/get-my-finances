@@ -23,4 +23,5 @@ export const CARD_COLORS = [
   { color: '#1F9D55', gradient: 'linear-gradient(135deg,#1F9D55,#27AE60)' },
   { color: '#DC3545', gradient: 'linear-gradient(135deg,#DC3545,#E74C3C)' },
   { color: '#5145CD', gradient: 'linear-gradient(135deg,#5145CD,#6B5FE0)' },
+  { color: '#1A1A1A', gradient: 'linear-gradient(135deg,#1A1A1A,#3D3D3D)' },
 ];

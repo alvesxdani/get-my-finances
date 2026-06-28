@@ -137,7 +137,7 @@ export function AddCardModal({ visible, onClose, onSave }: AddCardModalProps) {
 
             <View>
               <Text style={label}>Cor</Text>
-              <View style={{ flexDirection: 'row', gap: 12 }}>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
                 {CARD_COLORS.map((c, i) => (
                   <Pressable
                     key={c.color}
