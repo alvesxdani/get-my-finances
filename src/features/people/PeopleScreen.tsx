@@ -43,7 +43,7 @@ export function PeopleScreen({ people, owedMap, loading, onAddPerson, onUpdatePe
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.surface }}>
       <View style={{ padding: 18, paddingBottom: 12 }}>
-        <Text style={{ fontSize: 26, fontWeight: '500', color: colors.onSurface }}>Pessoas</Text>
+        <Text style={{ fontSize: 26, fontWeight: '600', color: colors.onSurface }}>Pessoas</Text>
       </View>
 
       <ScrollView

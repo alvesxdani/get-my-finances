@@ -225,7 +225,7 @@ export function ReportsScreen({
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.surface }}>
       <View style={{ padding: 18, paddingBottom: 10 }}>
-        <Text style={{ fontSize: 26, fontWeight: '500', color: colors.onSurface }}>Relatórios</Text>
+        <Text style={{ fontSize: 26, fontWeight: '600', color: colors.onSurface }}>Relatórios</Text>
       </View>
 
       <ScrollView contentContainerStyle={{ padding: 18, paddingTop: 0, paddingBottom: 60 }}>
