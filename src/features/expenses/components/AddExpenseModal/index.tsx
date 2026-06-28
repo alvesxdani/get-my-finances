@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -16,6 +16,8 @@ interface AddExpenseModalProps {
   cards: Card[];
   people: Person[];
   onAddPerson: (name: string, phone: string) => Promise<void>;
+  /** Quando informado, o modal abre em modo de edição já preenchido. */
+  expense?: Expense | null;
 }
 
 function todayStr() {
@@ -29,8 +31,9 @@ function fmtCents(digits: string) {
 }
 
 export function AddExpenseModal({
-  visible, onClose, onSave, categories, cards, people, onAddPerson,
+  visible, onClose, onSave, categories, cards, people, onAddPerson, expense,
 }: AddExpenseModalProps) {
+  const isEdit = !!expense;
   const [rawDigits, setRawDigits] = useState('');
   const [title, setTitle] = useState('');
   const [catId, setCatId] = useState<string | null>(null);
@@ -74,9 +77,38 @@ export function AddExpenseModal({
 
   const handleClose = () => { reset(); onClose(); };
 
+  // Ao abrir, preenche os campos a partir da despesa em edição (ou limpa, no modo de adicionar).
+  useEffect(() => {
+    if (!visible) return;
+    if (expense) {
+      setRawDigits(String(Math.round(expense.amount * 100)));
+      setTitle(expense.title);
+      setCatId(expense.categoryId);
+      setDate(expense.date);
+      setCardId(expense.cardId ?? null);
+      setInstOn(!!expense.installments);
+      setInstCount(expense.installments?.count ?? 2);
+      setSplitOn(!!expense.split);
+      setSplitMembers(expense.split?.members ?? []);
+      setSplitType(expense.split?.type ?? 'equal');
+      setCustomAmounts(
+        expense.split?.custom
+          ? Object.fromEntries(
+              Object.entries(expense.split.custom).map(([k, v]) => [k, String(Math.round(v * 100))]),
+            )
+          : {},
+      );
+      setSaving(false);
+    } else {
+      reset();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [visible, expense?.id]);
+
   const buildSplit = (): Split | undefined => {
     if (!splitOn || splitMembers.length === 0) return undefined;
     if (splitType === 'equal') return { type: 'equal', members: splitMembers };
+    if (splitType === 'full') return { type: 'full', members: splitMembers };
     const custom: Record<string, number> = {};
     for (const m of splitMembers) {
       custom[m] = customAmounts[m] ? parseInt(customAmounts[m], 10) / 100 : 0;
@@ -118,14 +150,14 @@ export function AddExpenseModal({
       visible={visible}
       animationType="slide"
       onRequestClose={handleClose}
-      onShow={() => setTimeout(() => amountRef.current?.focus(), 100)}
+      onShow={() => { if (!isEdit) setTimeout(() => amountRef.current?.focus(), 100); }}
     >
       <SafeAreaView style={{ flex: 1, backgroundColor: colors.surface }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, padding: 12, paddingBottom: 10 }}>
           <Pressable onPress={handleClose} style={{ width: 42, height: 42, alignItems: 'center', justifyContent: 'center' }}>
             <Icon name="close" size={24} color={colors.onSurface} />
           </Pressable>
-          <Text style={{ flex: 1, fontSize: 20, fontWeight: '600', color: colors.onSurface }}>Nova despesa</Text>
+          <Text style={{ flex: 1, fontSize: 20, fontWeight: '600', color: colors.onSurface }}>{isEdit ? 'Editar despesa' : 'Nova despesa'}</Text>
         </View>
 
         <KeyboardAvoidingView
@@ -322,17 +354,20 @@ export function AddExpenseModal({
                 {splitMembers.length > 0 && (
                   <View style={{ marginTop: 14 }}>
                     <View style={{ flexDirection: 'row', gap: 6, marginBottom: 6 }}>
-                      {(['equal', 'custom'] as const).map((t) => (
+                      {(['equal', 'full', 'custom'] as const).map((t) => (
                         <Pressable
                           key={t}
                           onPress={() => setSplitType(t)}
                           style={{
-                            flex: 1, borderRadius: 10, paddingVertical: 9, alignItems: 'center',
+                            flex: 1, borderRadius: 10, paddingVertical: 9, paddingHorizontal: 2, alignItems: 'center',
                             backgroundColor: splitType === t ? colors.primaryContainer : colors.surfaceHigh,
                           }}
                         >
-                          <Text style={{ fontSize: 12.5, fontWeight: '600', color: splitType === t ? colors.onPrimaryContainer : colors.onSurfaceVariant }}>
-                            {t === 'equal' ? 'Partes iguais' : 'Personalizado'}
+                          <Text
+                            numberOfLines={1}
+                            style={{ fontSize: 12, fontWeight: '600', color: splitType === t ? colors.onPrimaryContainer : colors.onSurfaceVariant }}
+                          >
+                            {t === 'equal' ? 'Iguais' : t === 'custom' ? 'Personalizado' : 'Sem você'}
                           </Text>
                         </Pressable>
                       ))}
@@ -341,7 +376,9 @@ export function AddExpenseModal({
                     {splitMembers.map((memberId) => {
                       const p = people.find((x) => x.id === memberId);
                       if (!p) return null;
-                      const share = totalAmt / (splitMembers.length + 1);
+                      const share = splitType === 'full'
+                        ? totalAmt / splitMembers.length
+                        : totalAmt / (splitMembers.length + 1);
                       return (
                         <View key={memberId} style={{ flexDirection: 'row', alignItems: 'center', gap: 11, paddingVertical: 9 }}>
                           <View style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: p.color, alignItems: 'center', justifyContent: 'center' }}>
@@ -378,6 +415,8 @@ export function AddExpenseModal({
                       <Text style={{ fontSize: 14, fontWeight: '700', color: colors.onSurface }}>
                         {splitType === 'equal'
                           ? `R$ ${(totalAmt / (splitMembers.length + 1)).toFixed(2).replace('.', ',')}`
+                          : splitType === 'full'
+                          ? 'R$ 0,00'
                           : `R$ ${Math.max(0, totalAmt - splitMembers.reduce((s, m) => s + (customAmounts[m] ? parseInt(customAmounts[m], 10) / 100 : 0), 0)).toFixed(2).replace('.', ',')}`
                         }
                       </Text>
@@ -399,7 +438,7 @@ export function AddExpenseModal({
             }}
           >
             <Text style={{ fontSize: 15, fontWeight: '600', color: canSubmit ? colors.onPrimary : colors.onSurfaceVariant }}>
-              Salvar despesa
+              {isEdit ? 'Salvar alterações' : 'Salvar despesa'}
             </Text>
           </Pressable>
         </View>

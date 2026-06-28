@@ -4,7 +4,7 @@ import { ExpensesScreen } from '@/features/expenses/ExpensesScreen';
 import { useAppData } from '@/shared/context/AppDataContext';
 
 export default function Expenses() {
-  const { userId, expenses, categories, cards, people, expensesLoading, addExpense, deleteExpense, addPerson } = useAppData();
+  const { userId, expenses, categories, cards, people, expensesLoading, addExpense, updateExpense, deleteExpense, addPerson } = useAppData();
   const router = useRouter();
 
   if (!userId) return null;
@@ -18,6 +18,7 @@ export default function Expenses() {
       people={people}
       loading={expensesLoading}
       onAddExpense={addExpense}
+      onUpdateExpense={updateExpense}
       onDeleteExpense={deleteExpense}
       onAddPerson={addPerson}
       onNavigateReports={() => router.push('/(tabs)/reports')}

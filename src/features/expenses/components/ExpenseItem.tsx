@@ -10,6 +10,7 @@ interface ExpenseItemProps {
   category?: Category;
   card?: Card;
   onPress: () => void;
+  onEdit?: () => void;
   onDelete?: () => void;
 }
 
@@ -24,31 +25,50 @@ function fmtDate(dateStr: string) {
   return `${d.getDate()} ${MONTH_NAMES[d.getMonth()]}`;
 }
 
-export function ExpenseItem({ expense, category, card, onPress, onDelete }: ExpenseItemProps) {
+export function ExpenseItem({ expense, category, card, onPress, onEdit, onDelete }: ExpenseItemProps) {
   const swipeableRef = useRef<Swipeable>(null);
   const hasBadges = !!card || !!expense.split;
+  const hasActions = !!onEdit || !!onDelete;
 
   const renderRightActions = () => (
-    <Pressable
-      onPress={() => { swipeableRef.current?.close(); onDelete?.(); }}
-      style={{
-        backgroundColor: colors.error,
-        borderRadius: 20,
-        marginLeft: 8,
-        alignItems: 'center',
-        justifyContent: 'center',
-        width: 72,
-      }}
-    >
-      <Icon name="delete-outline" size={24} color="#FFFFFF" />
-      <Text style={{ fontSize: 11, fontWeight: '600', color: '#FFFFFF', marginTop: 2 }}>Excluir</Text>
-    </Pressable>
+    <View style={{ flexDirection: 'row', marginLeft: 8, gap: 8 }}>
+      {onEdit && (
+        <Pressable
+          onPress={() => { swipeableRef.current?.close(); onEdit(); }}
+          style={{
+            backgroundColor: colors.primary,
+            borderRadius: 20,
+            alignItems: 'center',
+            justifyContent: 'center',
+            width: 72,
+          }}
+        >
+          <Icon name="pencil-outline" size={23} color="#FFFFFF" />
+          <Text style={{ fontSize: 11, fontWeight: '600', color: '#FFFFFF', marginTop: 2 }}>Editar</Text>
+        </Pressable>
+      )}
+      {onDelete && (
+        <Pressable
+          onPress={() => { swipeableRef.current?.close(); onDelete(); }}
+          style={{
+            backgroundColor: colors.error,
+            borderRadius: 20,
+            alignItems: 'center',
+            justifyContent: 'center',
+            width: 72,
+          }}
+        >
+          <Icon name="delete-outline" size={24} color="#FFFFFF" />
+          <Text style={{ fontSize: 11, fontWeight: '600', color: '#FFFFFF', marginTop: 2 }}>Excluir</Text>
+        </Pressable>
+      )}
+    </View>
   );
 
   return (
     <Swipeable
       ref={swipeableRef}
-      renderRightActions={onDelete ? renderRightActions : undefined}
+      renderRightActions={hasActions ? renderRightActions : undefined}
       overshootRight={false}
       friction={2}
     >
@@ -110,15 +130,13 @@ export function ExpenseItem({ expense, category, card, onPress, onDelete }: Expe
                 style={{
                   flexDirection: 'row',
                   alignItems: 'center',
-                  gap: 5,
-                  backgroundColor: colors.surfaceHigh,
+                  backgroundColor: `${card.color}22`,
                   borderRadius: 8,
                   paddingVertical: 4,
                   paddingHorizontal: 9,
                 }}
               >
-                <View style={{ width: 7, height: 7, borderRadius: 3.5, backgroundColor: card.color }} />
-                <Text style={{ fontSize: 11.5, color: colors.onSurfaceVariant, fontWeight: '500' }}>{card.name}</Text>
+                <Text style={{ fontSize: 11.5, color: card.color, fontWeight: '600' }}>{card.name}</Text>
               </View>
             )}
             {expense.split && (
@@ -127,14 +145,14 @@ export function ExpenseItem({ expense, category, card, onPress, onDelete }: Expe
                   flexDirection: 'row',
                   alignItems: 'center',
                   gap: 5,
-                  backgroundColor: colors.tertiaryContainer,
+                  backgroundColor: colors.secondaryContainer,
                   borderRadius: 8,
                   paddingVertical: 4,
                   paddingHorizontal: 9,
                 }}
               >
-                <Icon name="account-group-outline" size={14} color={colors.onTertiaryContainer} />
-                <Text style={{ fontSize: 11.5, color: colors.onTertiaryContainer, fontWeight: '500' }}>
+                <Icon name="account-group-outline" size={14} color={colors.onSecondaryContainer} />
+                <Text style={{ fontSize: 11.5, color: colors.onSecondaryContainer, fontWeight: '500' }}>
                   {expense.split.members.length} {expense.split.members.length === 1 ? 'pessoa' : 'pessoas'}
                 </Text>
               </View>

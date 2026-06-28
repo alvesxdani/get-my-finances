@@ -24,7 +24,7 @@ export interface Person {
 }
 
 export interface Split {
-  type: 'equal' | 'custom';
+  type: 'equal' | 'custom' | 'full';
   members: string[];
   custom?: Record<string, number>;
 }

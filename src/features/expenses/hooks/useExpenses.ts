@@ -1,7 +1,7 @@
 import { useCallback } from 'react';
-import { orderBy } from 'firebase/firestore';
+import { orderBy, deleteField } from 'firebase/firestore';
 import { useFirestoreCollection } from '@/shared/hooks/useFirestoreCollection';
-import { addDocument, deleteDocument } from '@/shared/services/firestore';
+import { addDocument, updateDocument, deleteDocument } from '@/shared/services/firestore';
 import { DEFAULT_CATEGORIES } from '@/constants/categories';
 import type { Expense } from '@/shared/types';
 
@@ -20,6 +20,19 @@ export function useExpenses(userId: string | null) {
     [userId],
   );
 
+  const updateExpense = useCallback(
+    async (id: string, data: Omit<Expense, 'id' | 'createdAt'>) => {
+      if (!userId) return;
+      // updateDoc faz merge: campos opcionais ausentes precisam ser apagados
+      // explicitamente, senão valores antigos (parcelas/divisão) permaneceriam.
+      const payload: Record<string, unknown> = { ...data };
+      if (!data.installments) payload.installments = deleteField();
+      if (!data.split) payload.split = deleteField();
+      await updateDocument(userId, 'expenses', id, payload);
+    },
+    [userId],
+  );
+
   const deleteExpense = useCallback(
     async (id: string) => {
       if (!userId) return;
@@ -28,5 +41,5 @@ export function useExpenses(userId: string | null) {
     [userId],
   );
 
-  return { expenses, categories: DEFAULT_CATEGORIES, loading, addExpense, deleteExpense };
+  return { expenses, categories: DEFAULT_CATEGORIES, loading, addExpense, updateExpense, deleteExpense };
 }

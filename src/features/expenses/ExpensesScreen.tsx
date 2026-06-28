@@ -21,6 +21,7 @@ interface ExpensesScreenProps {
   people: Person[];
   loading?: boolean;
   onAddExpense: (data: Omit<Expense, 'id' | 'createdAt'>) => Promise<void>;
+  onUpdateExpense: (id: string, data: Omit<Expense, 'id' | 'createdAt'>) => Promise<void>;
   onDeleteExpense: (id: string) => Promise<void>;
   onAddPerson: (name: string, phone: string) => Promise<void>;
   onNavigateReports?: () => void;
@@ -32,10 +33,11 @@ function fmtCurrency(v: number) {
 
 export function ExpensesScreen({
   userId, expenses, categories, cards, people, loading,
-  onAddExpense, onDeleteExpense, onAddPerson, onNavigateReports,
+  onAddExpense, onUpdateExpense, onDeleteExpense, onAddPerson, onNavigateReports,
 }: ExpensesScreenProps) {
   const filters = useExpenseFilters(expenses);
   const [addVisible, setAddVisible] = useState(false);
+  const [editingExpense, setEditingExpense] = useState<Expense | null>(null);
   const [selectedExpense, setSelectedExpense] = useState<Expense | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
@@ -56,10 +58,16 @@ export function ExpensesScreen({
     showToast('Despesa excluída');
   };
 
+  const handleEditFromDetail = () => {
+    const target = selectedExpense;
+    setSelectedExpense(null);
+    setEditingExpense(target);
+  };
+
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.surface }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 18, paddingBottom: 8 }}>
-        <Text style={{ fontSize: 26, fontWeight: '500', color: colors.onSurface }}>Despesas</Text>
+        <Text style={{ fontSize: 26, fontWeight: '600', color: colors.onSurface }}>Despesas</Text>
         <Pressable
           onPress={onNavigateReports}
           style={{
@@ -117,6 +125,7 @@ export function ExpensesScreen({
             category={categories.find((c) => c.id === e.categoryId)}
             card={cards.find((c) => c.id === e.cardId) ?? undefined}
             onPress={() => setSelectedExpense(e)}
+            onEdit={() => setEditingExpense(e)}
             onDelete={() => onDeleteExpense(e.id).then(() => showToast('Despesa excluída'))}
           />
         ))}
@@ -127,9 +136,18 @@ export function ExpensesScreen({
       <Toast message={toast} />
 
       <AddExpenseModal
-        visible={addVisible}
-        onClose={() => setAddVisible(false)}
-        onSave={async (data) => { await onAddExpense(data); showToast('Despesa adicionada!'); }}
+        visible={addVisible || !!editingExpense}
+        expense={editingExpense}
+        onClose={() => { setAddVisible(false); setEditingExpense(null); }}
+        onSave={async (data) => {
+          if (editingExpense) {
+            await onUpdateExpense(editingExpense.id, data);
+            showToast('Despesa atualizada!');
+          } else {
+            await onAddExpense(data);
+            showToast('Despesa adicionada!');
+          }
+        }}
         categories={categories}
         cards={cards}
         people={people}
@@ -143,6 +161,7 @@ export function ExpensesScreen({
         card={cards.find((c) => c.id === selectedExpense?.cardId) ?? undefined}
         people={people}
         onClose={() => setSelectedExpense(null)}
+        onEdit={handleEditFromDetail}
         onDelete={handleDelete}
       />
     </SafeAreaView>

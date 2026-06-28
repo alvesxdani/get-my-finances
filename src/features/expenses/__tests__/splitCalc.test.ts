@@ -18,6 +18,23 @@ describe('calculateSplit — equal', () => {
   });
 });
 
+describe('calculateSplit — full', () => {
+  it('divides the whole total among members, you pay nothing', () => {
+    const split: Split = { type: 'full', members: ['a', 'b'] };
+    const { perPerson, yourShare } = calculateSplit(300, split);
+    expect(perPerson['a']).toBeCloseTo(150);
+    expect(perPerson['b']).toBeCloseTo(150);
+    expect(yourShare).toBe(0);
+  });
+
+  it('assigns the full total to a single member', () => {
+    const split: Split = { type: 'full', members: ['x'] };
+    const { perPerson, yourShare } = calculateSplit(200, split);
+    expect(perPerson['x']).toBeCloseTo(200);
+    expect(yourShare).toBe(0);
+  });
+});
+
 describe('calculateSplit — custom', () => {
   it('uses custom amounts and calculates your remainder', () => {
     const split: Split = {

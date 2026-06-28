@@ -15,6 +15,16 @@ export function calculateSplit(total: number, split: Split): SplitResult {
     return { perPerson, yourShare: share };
   }
 
+  if (split.type === 'full') {
+    // O valor total fica com as pessoas selecionadas; você não paga nada.
+    const share = split.members.length > 0 ? total / split.members.length : 0;
+    const perPerson: Record<string, number> = {};
+    for (const m of split.members) {
+      perPerson[m] = share;
+    }
+    return { perPerson, yourShare: 0 };
+  }
+
   // custom
   const perPerson: Record<string, number> = {};
   let totalOthers = 0;

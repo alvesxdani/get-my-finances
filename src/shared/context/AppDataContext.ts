@@ -17,6 +17,7 @@ interface AppDataContextValue {
   filterSearch: string;
   setFilterSearch: (v: string) => void;
   addExpense: (data: Omit<Expense, 'id' | 'createdAt'>) => Promise<void>;
+  updateExpense: (id: string, data: Omit<Expense, 'id' | 'createdAt'>) => Promise<void>;
   deleteExpense: (id: string) => Promise<void>;
   addCard: (data: Omit<Card, 'id'>) => Promise<void>;
   deleteCard: (id: string) => Promise<void>;
@@ -41,6 +42,7 @@ export const AppDataContext = createContext<AppDataContextValue>({
   filterSearch: '',
   setFilterSearch: () => {},
   addExpense: async () => {},
+  updateExpense: async () => {},
   deleteExpense: async () => {},
   addCard: async () => {},
   deleteCard: async () => {},
