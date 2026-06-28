@@ -11,6 +11,7 @@ interface DashboardScreenProps {
   expenses: Expense[];
   categories: Category[];
   people: Person[];
+  cards: Card[];
   loading?: boolean;
   userName?: string | null;
   userPhoto?: string | null;
@@ -33,11 +34,10 @@ function getGreeting() {
   return 'Boa noite';
 }
 
-export function DashboardScreen({ expenses, categories, people, loading, userName, userPhoto, onLogout, onSeeAll, onExpensePress }: DashboardScreenProps) {
-  const { invoiceTotal, owedTotal, yourPart, byCategory, owedPeople, recent, currentKey } = useDashboard(expenses, categories, people);
+export function DashboardScreen({ expenses, categories, people, cards, loading, userName, userPhoto, onLogout, onSeeAll, onExpensePress }: DashboardScreenProps) {
+  const { invoiceTotal, owedTotal, yourPart, byCategory, owedPeople, recent, invoiceCount } = useDashboard(expenses, categories, people, cards);
   const now = new Date();
   const monthLabel = MONTHS[now.getMonth()];
-  const faturaCount = expenses.filter((e) => e.date.startsWith(currentKey)).length;
   const [refreshing, setRefreshing] = useState(false);
   const onRefresh = useCallback(() => {
     setRefreshing(true);
@@ -86,7 +86,7 @@ export function DashboardScreen({ expenses, categories, people, loading, userNam
           <Text style={{ fontSize: 13, color: colors.onSurfaceVariant, fontWeight: '500' }}>
             {DAYS[now.getDay()]}, {now.getDate()} de {monthLabel}
           </Text>
-          <Text style={{ fontSize: 26, fontWeight: '500', color: colors.onSurface, marginTop: 2 }}>Resumo</Text>
+          <Text style={{ fontSize: 26, fontWeight: '600', color: colors.onSurface, marginTop: 2 }}>Resumo</Text>
         </View>
 
         {/* Summary hero card */}
@@ -107,7 +107,7 @@ export function DashboardScreen({ expenses, categories, people, loading, userNam
         >
           <View style={{ position: 'absolute', right: -30, top: -30, width: 140, height: 140, borderRadius: 70, backgroundColor: 'rgba(255,255,255,0.10)' }} />
           <Text style={{ fontSize: 13, color: 'rgba(255,255,255,0.85)', fontWeight: '500' }}>
-            Fatura atual · {monthLabel}
+            Faturas dos cartões · {monthLabel}
           </Text>
           {loading && expenses.length === 0 ? (
             <View style={{ height: 46, justifyContent: 'center', marginTop: 4 }}>
@@ -119,7 +119,7 @@ export function DashboardScreen({ expenses, categories, people, loading, userNam
             </Text>
           )}
           <Text style={{ fontSize: 13, color: 'rgba(255,255,255,0.85)', marginTop: 2 }}>
-            {faturaCount} {faturaCount === 1 ? 'despesa' : 'despesas'} neste mês
+            {invoiceCount} {invoiceCount === 1 ? 'lançamento' : 'lançamentos'} na fatura
           </Text>
           <View style={{ flexDirection: 'row', gap: 10, marginTop: 18 }}>
             <View style={{ flex: 1, backgroundColor: 'rgba(255,255,255,0.16)', borderRadius: 14, padding: 10, paddingHorizontal: 12 }}>

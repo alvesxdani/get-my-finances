@@ -1,38 +1,22 @@
 import { useMemo } from 'react';
-import type { Category, Expense, Person } from '@/shared/types';
-import { getCurrentInvoiceKey, getExpenseInvoiceKey } from '@/features/expenses/utils/invoicePeriod';
-import { getTotalOwed } from '@/features/expenses/utils/splitCalc';
+import type { Card, Category, Expense, Person } from '@/shared/types';
+import { computeInvoiceSummary } from '../utils/summary';
 
 export function useDashboard(
   expenses: Expense[],
   categories: Category[],
   people: Person[],
+  cards: Card[],
 ) {
-  const currentKey = getCurrentInvoiceKey();
-
-  const currentExpenses = useMemo(
-    () => expenses.filter((e) => getExpenseInvoiceKey(e.date) === currentKey),
-    [expenses, currentKey],
+  const { items, invoiceTotal, owedMap, owedTotal, yourPart } = useMemo(
+    () => computeInvoiceSummary(cards, expenses),
+    [cards, expenses],
   );
-
-  const invoiceTotal = useMemo(
-    () => currentExpenses.reduce((s, e) => s + e.amount, 0),
-    [currentExpenses],
-  );
-
-  const owedMap = useMemo(() => getTotalOwed(expenses), [expenses]);
-
-  const owedTotal = useMemo(
-    () => Object.values(owedMap).reduce((s, v) => s + v, 0),
-    [owedMap],
-  );
-
-  const yourPart = useMemo(() => invoiceTotal - owedTotal, [invoiceTotal, owedTotal]);
 
   const byCategory = useMemo(() => {
     const map: Record<string, number> = {};
-    for (const e of currentExpenses) {
-      map[e.categoryId] = (map[e.categoryId] ?? 0) + e.amount;
+    for (const { expense, amount } of items) {
+      map[expense.categoryId] = (map[expense.categoryId] ?? 0) + amount;
     }
     const entries = Object.entries(map).sort((a, b) => b[1] - a[1]);
     const max = entries[0]?.[1] ?? 1;
@@ -47,7 +31,7 @@ export function useDashboard(
         pct: Math.round((amt / max) * 100),
       };
     });
-  }, [currentExpenses, categories]);
+  }, [items, categories]);
 
   const owedPeople = useMemo(
     () =>
@@ -61,7 +45,8 @@ export function useDashboard(
     [owedMap, people],
   );
 
-  const recent = useMemo(() => currentExpenses.slice(0, 5), [currentExpenses]);
+  // "Últimas despesas": as mais recentes (já vêm ordenadas por data desc).
+  const recent = useMemo(() => expenses.slice(0, 5), [expenses]);
 
-  return { invoiceTotal, owedTotal, yourPart, byCategory, owedPeople, recent, currentKey };
+  return { invoiceTotal, owedTotal, yourPart, byCategory, owedPeople, recent, invoiceCount: items.length };
 }
