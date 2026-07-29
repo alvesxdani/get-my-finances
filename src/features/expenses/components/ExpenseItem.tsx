@@ -4,6 +4,7 @@ import { Swipeable } from 'react-native-gesture-handler';
 import type { Category, Card, Expense } from '@/shared/types';
 import { colors } from '@/constants/theme';
 import { Icon } from '@/shared/components/Icon';
+import { getCardInvoiceMonthLabel } from '../utils/invoicePeriod';
 
 interface ExpenseItemProps {
   expense: Expense;
@@ -108,6 +109,7 @@ export function ExpenseItem({ expense, category, card, onPress, onEdit, onDelete
             </Text>
             <Text style={{ fontSize: 12.5, color: colors.onSurfaceVariant }}>
               {fmtDate(expense.date)} · {category?.label ?? 'Sem categoria'}
+              {card ? ` · Fatura ${getCardInvoiceMonthLabel(expense, card)}` : ''}
             </Text>
           </View>
 

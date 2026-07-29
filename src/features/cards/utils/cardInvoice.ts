@@ -5,7 +5,7 @@ import type { Card, Expense } from '@/shared/types';
  * dia de fechamento. Compras feitas até o dia do fechamento entram na fatura que
  * fecha naquele mês; depois disso, entram na fatura do mês seguinte.
  */
-function invoiceIndexOfDate(date: Date, closingDay: number): number {
+export function invoiceIndexOfDate(date: Date, closingDay: number): number {
   const idx = date.getFullYear() * 12 + date.getMonth();
   return date.getDate() > closingDay ? idx + 1 : idx;
 }

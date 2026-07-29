@@ -6,7 +6,7 @@ import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
 import * as FileSystem from 'expo-file-system/legacy';
 import * as IntentLauncher from 'expo-intent-launcher';
-import type { Category, Expense, Person } from '@/shared/types';
+import type { Card, Category, Expense, Person } from '@/shared/types';
 import { colors } from '@/constants/theme';
 import { Toggle } from '@/shared/components/Toggle';
 import { Icon } from '@/shared/components/Icon';
@@ -18,6 +18,7 @@ interface ReportsScreenProps {
   expenses: Expense[];
   categories: Category[];
   people: Person[];
+  cards: Card[];
   filterInvoiceKey: string;
   filterPersonId: string | null;
   filterSearch: string;
@@ -26,7 +27,7 @@ interface ReportsScreenProps {
 type Scope = 'current' | 'all' | 'filtered';
 
 const SCOPE_OPTIONS: { id: Scope; label: string; sub: string }[] = [
-  { id: 'current', label: 'Fatura atual', sub: 'Apenas despesas deste mês' },
+  { id: 'current', label: 'Fatura atual', sub: 'Despesas da fatura ainda aberta de cada cartão' },
   { id: 'all', label: 'Todas as despesas', sub: 'Todo o histórico cadastrado' },
   { id: 'filtered', label: 'Com filtros aplicados', sub: 'Período selecionado na tela de despesas' },
 ];
@@ -133,7 +134,7 @@ function buildHTML(expenses: Expense[], categories: Category[], people: Person[]
 }
 
 export function ReportsScreen({
-  expenses, categories, people, filterInvoiceKey, filterPersonId, filterSearch,
+  expenses, categories, people, cards, filterInvoiceKey, filterPersonId, filterSearch,
 }: ReportsScreenProps) {
   const currentKey = getCurrentInvoiceKey();
 
@@ -153,18 +154,17 @@ export function ReportsScreen({
   );
 
   const filteredExpenses = (() => {
-    if (scope === 'current') return expenses.filter((e) => getExpenseInvoiceKey(e.date) === currentKey);
-    if (scope === 'filtered') return filterExpenses(expenses, filterInvoiceKey, filterPersonId, filterSearch);
+    if (scope === 'current') return expenses.filter((e) => getExpenseInvoiceKey(e, cards) === currentKey);
+    if (scope === 'filtered') return filterExpenses(expenses, cards, filterInvoiceKey, filterPersonId, filterSearch);
     return expenses;
   })();
 
   const total = filteredExpenses.reduce((s, e) => s + e.amount, 0);
 
-  const now = new Date();
   const personName = filterPersonId ? people.find((p) => p.id === filterPersonId)?.name : undefined;
-  const filteredScopeCount = filterExpenses(expenses, filterInvoiceKey, filterPersonId, filterSearch).length;
+  const filteredScopeCount = filterExpenses(expenses, cards, filterInvoiceKey, filterPersonId, filterSearch).length;
   const periodLabel = scope === 'current'
-    ? `${MONTH_NAMES[now.getMonth()]}/${now.getFullYear()}`
+    ? 'Fatura atual'
     : scope === 'filtered'
       ? `Filtrado${personName ? ` · ${personName}` : ''}`
       : 'Todas as despesas';
