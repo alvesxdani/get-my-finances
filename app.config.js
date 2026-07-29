@@ -1,5 +1,8 @@
 // Config dinâmica para permitir injetar o google-services.json via env var do
 // EAS (arquivo fora do git). Em build local, cai no arquivo local.
+const iosClientId = process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID;
+const iosUrlScheme = iosClientId ? `com.googleusercontent.apps.${iosClientId.split('.')[0]}` : undefined;
+
 export default {
   expo: {
     name: 'Get My Finances',
@@ -11,6 +14,7 @@ export default {
     userInterfaceStyle: 'automatic',
     ios: {
       icon: './assets/icons/icon.png',
+      bundleIdentifier: 'com.alvesxdani.getmyfinances',
     },
     android: {
       adaptiveIcon: {
@@ -27,7 +31,12 @@ export default {
     },
     plugins: [
       'expo-router',
-      '@react-native-google-signin/google-signin',
+      [
+        '@react-native-google-signin/google-signin',
+        {
+          iosUrlScheme,
+        },
+      ],
       'expo-notifications',
       [
         'expo-splash-screen',

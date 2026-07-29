@@ -13,7 +13,8 @@ export function LoginScreen() {
     setError(null);
     try {
       await signInWithGoogle();
-    } catch {
+    } catch (err) {
+      console.error('signInWithGoogle failed', err);
       setError('Falha ao autenticar. Tente novamente.');
     } finally {
       setLoading(false);
