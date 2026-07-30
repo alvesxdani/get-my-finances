@@ -6,11 +6,10 @@ import { Icon } from '@/shared/components/Icon';
 
 interface PersonItemProps {
   person: Person;
-  owedAmount?: number;
   onPress: () => void;
 }
 
-export function PersonItem({ person, owedAmount, onPress }: PersonItemProps) {
+export function PersonItem({ person, onPress }: PersonItemProps) {
   const initial = person.name.charAt(0).toUpperCase();
 
   return (
@@ -43,15 +42,6 @@ export function PersonItem({ person, owedAmount, onPress }: PersonItemProps) {
         <Text style={{ fontSize: 15, fontWeight: '500', color: colors.onSurface }}>{person.name}</Text>
         <Text style={{ fontSize: 12.5, color: colors.onSurfaceVariant }}>{person.phone || 'Sem telefone'}</Text>
       </View>
-
-      {owedAmount !== undefined && owedAmount > 0 && (
-        <View style={{ alignItems: 'flex-end', marginRight: 4 }}>
-          <Text style={{ fontSize: 10.5, color: colors.onSurfaceVariant }}>te deve</Text>
-          <Text style={{ fontSize: 15, fontWeight: '700', color: colors.success }}>
-            R$ {owedAmount.toFixed(2).replace('.', ',')}
-          </Text>
-        </View>
-      )}
 
       <Icon name="pencil-outline" size={20} color={colors.onSurfaceVariant} />
     </Pressable>

@@ -11,14 +11,13 @@ import { SkeletonListItem } from '@/shared/components/Skeleton';
 
 interface PeopleScreenProps {
   people: Person[];
-  owedMap: Record<string, number>;
   loading?: boolean;
   onAddPerson: (name: string, phone: string) => Promise<void>;
   onUpdatePerson: (id: string, name: string, phone: string) => Promise<void>;
   onDeletePerson: (id: string) => Promise<void>;
 }
 
-export function PeopleScreen({ people, owedMap, loading, onAddPerson, onUpdatePerson, onDeletePerson }: PeopleScreenProps) {
+export function PeopleScreen({ people, loading, onAddPerson, onUpdatePerson, onDeletePerson }: PeopleScreenProps) {
   const [sheetVisible, setSheetVisible] = useState(false);
   const [selectedPerson, setSelectedPerson] = useState<Person | null>(null);
   const [refreshing, setRefreshing] = useState(false);
@@ -62,7 +61,7 @@ export function PeopleScreen({ people, owedMap, loading, onAddPerson, onUpdatePe
           </View>
         )}
         {people.map((p) => (
-          <PersonItem key={p.id} person={p} owedAmount={owedMap[p.id]} onPress={() => openEdit(p)} />
+          <PersonItem key={p.id} person={p} onPress={() => openEdit(p)} />
         ))}
       </ScrollView>
 
