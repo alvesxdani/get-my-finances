@@ -1,56 +1,93 @@
-# Welcome to your Expo app 👋
+# Get My Finances
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+App móvel (Android/iOS) para controlar despesas de cartão de crédito, dividir
+contas com outras pessoas e acompanhar a fatura de cada cartão pelo ciclo real
+de fechamento — sem depender de planilha.
 
-## Get started
+## Funcionalidades
 
-1. Install dependencies
+- **Resumo**: visão geral das faturas abertas de todos os cartões, quanto cada
+  pessoa te deve e quanto sobra pra você pagar.
+- **Despesas**: cadastro de despesas com categoria, cartão, parcelamento e
+  divisão entre pessoas. Filtro por fatura (respeitando o dia de fechamento de
+  cada cartão) e por pessoa, com edição e exclusão via swipe.
+- **Cartões**: cadastro de cartões (dia de fechamento, vencimento e limite) com
+  o total da fatura aberta calculado pelo ciclo real, incluindo apenas a
+  parcela do mês em compras parceladas. Notificação no dia do fechamento.
+- **Pessoas**: cadastro de quem participa das divisões de despesa.
+- **Relatórios**: exportação em PDF (fatura atual, tudo ou o filtro aplicado em
+  Despesas), com detalhamento de divisão por pessoa.
+- **Login com Google** via Firebase Authentication; dados sincronizados no
+  Firestore por usuário.
+
+## Tecnologias
+
+- [React Native](https://reactnative.dev/) + [Expo](https://docs.expo.dev/) (SDK 56) — [Expo Router](https://docs.expo.dev/router/introduction/) para navegação por arquivos
+- [TypeScript](https://www.typescriptlang.org/)
+- [Firebase](https://firebase.google.com/) (Authentication + Firestore) para autenticação e persistência de dados
+- [NativeWind](https://www.nativewind.dev/) (Tailwind CSS para React Native) + [React Native Paper](https://reactnativepaper.com/)
+- [React Native Reanimated](https://docs.swmansion.com/react-native-reanimated/) e [Gesture Handler](https://docs.swmansion.com/react-native-gesture-handler/) para animações e gestos (swipe nas despesas)
+- [Zustand](https://zustand-demo.pmnd.rs/) para estado global
+- [React Hook Form](https://react-hook-form.com/) + [Zod](https://zod.dev/) para formulários e validação
+- [date-fns](https://date-fns.org/) para manipulação de datas
+- [Jest](https://jestjs.io/) + [Testing Library](https://testing-library.com/) para testes
+- [EAS](https://docs.expo.dev/eas/) para build e distribuição
+
+## Estrutura do projeto
+
+```
+src/
+  app/                 # Rotas (Expo Router): tabs, login, layouts
+  features/            # Um diretório por domínio (auth, cards, expenses,
+                        # dashboard, people, reports), cada um com seus
+                        # components, hooks, utils e testes
+  shared/               # Código compartilhado: tipos, contexto de dados,
+                        # serviços (Firebase/Firestore), componentes de UI
+```
+
+## Como rodar
+
+### Pré-requisitos
+
+- [Node.js](https://nodejs.org/) 20+
+- [Xcode](https://developer.apple.com/xcode/) (para iOS) e/ou [Android Studio](https://developer.android.com/studio) (para Android) configurados
+- Um projeto [Firebase](https://console.firebase.google.com/) com Authentication (Google) e Firestore habilitados
+
+### Configuração
+
+1. Instale as dependências:
 
    ```bash
    npm install
    ```
 
-2. Start the app
+2. Copie `.env.example` para `.env` e preencha as credenciais do Firebase e do
+   Google Sign-In:
 
    ```bash
-   npx expo start
+   cp .env.example .env
    ```
 
-In the output, you'll find options to open the app in a
+3. Coloque o `google-services.json` (Android) na raiz do projeto — ou aponte a
+   variável `GOOGLE_SERVICES_JSON` pra ele (usado em builds no EAS, onde o
+   arquivo não fica versionado).
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
+### Rodando o app
 
 ```bash
-npm run reset-project
+npm run android   # build + roda no Android (emulador ou dispositivo)
+npm run ios       # build + roda no iOS (simulador ou dispositivo)
+npm run web       # roda no navegador
+npm start         # inicia o Metro bundler (Expo Go / dev client já instalado)
 ```
 
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
+### Testes e lint
 
-### Other setup steps
+```bash
+npx jest          # roda a suíte de testes (Jest)
+npm run lint      # roda o ESLint (expo lint)
+```
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+## Build e distribuição
 
-## Learn more
-
-To learn more about developing your project with Expo, look at the following resources:
-
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
-
-## Join the community
-
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+Builds de desenvolvimento, preview e produção são feitos via [EAS Build](https://docs.expo.dev/build/introduction/) (configuração em `eas.json`).
