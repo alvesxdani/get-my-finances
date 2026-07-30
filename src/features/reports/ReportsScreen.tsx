@@ -10,8 +10,8 @@ import type { Card, Category, Expense, Person } from '@/shared/types';
 import { colors } from '@/constants/theme';
 import { Toggle } from '@/shared/components/Toggle';
 import { Icon } from '@/shared/components/Icon';
-import { getCurrentInvoiceKey, getExpenseInvoiceKey } from '@/features/expenses/utils/invoicePeriod';
-import { filterExpenses } from '@/features/expenses/hooks/useExpenseFilters';
+import { getCurrentInvoiceKey, getExpenseInvoiceSlice } from '@/features/expenses/utils/invoicePeriod';
+import { filterExpenses, type FilteredExpense } from '@/features/expenses/hooks/useExpenseFilters';
 import { calculateSplit } from '@/features/expenses/utils/splitCalc';
 
 interface ReportsScreenProps {
@@ -38,97 +38,69 @@ function fmtCurrency(v: number) {
 
 const MONTH_NAMES = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
 
-function buildHTML(expenses: Expense[], categories: Category[], people: Person[], incDiv: boolean, periodLabel: string) {
-  const nameOf = (id: string) => people.find((p) => p.id === id)?.name ?? 'Pessoa';
+function buildHTML(
+  items: FilteredExpense[],
+  categories: Category[],
+  people: Person[],
+  incDiv: boolean,
+  periodLabel: string,
+  personId: string | null,
+) {
+  const personName = personId ? people.find((p) => p.id === personId)?.name : undefined;
+  const shareLabel = personName ?? 'Sua parte';
 
-  const rows = expenses.map((e) => {
+  // A divisão é definida sobre o valor TOTAL da compra; aqui entra só a parte
+  // que cabe nesta parcela, então escalamos pela fração dela (1 para compras
+  // à vista ou fora de parcelamento).
+  const shareOf = (e: FilteredExpense['expense'], amount: number) => {
+    if (!e.split) return null;
+    const factor = e.amount ? amount / e.amount : 0;
+    const result = calculateSplit(e.amount, e.split);
+    const share = personId ? result.perPerson[personId] : result.yourShare;
+    return (share ?? 0) * factor;
+  };
+
+  const rows = items.map(({ expense: e, amount, installmentAt }) => {
     const cat = categories.find((c) => c.id === e.categoryId);
     const d = new Date(e.date + 'T12:00:00');
     const dateStr = `${d.getDate()} ${MONTH_NAMES[d.getMonth()]} ${d.getFullYear()}`;
-    const installStr = e.installments ? ` (${e.installments.current}/${e.installments.count}x)` : '';
-    const splitStr = incDiv && e.split ? ` · Dividido (${e.split.members.length}p)` : '';
+    const installStr = e.installments ? ` (${installmentAt ?? e.installments.current}/${e.installments.count}x)` : '';
+    const share = incDiv ? shareOf(e, amount) : null;
+    const shareCell = incDiv
+      ? `<td style="text-align:right;font-weight:600;color:${share !== null ? '#1F9D55' : '#787680'}">${share !== null ? fmtCurrency(share) : '—'}</td>`
+      : '';
     return `<tr>
       <td>${dateStr}</td>
-      <td>${e.title}${splitStr}</td>
+      <td>${e.title}</td>
       <td>${cat?.label ?? '—'}</td>
-      <td style="text-align:right;font-weight:600">${fmtCurrency(e.amount)}${installStr}</td>
+      <td style="text-align:right;font-weight:600">${fmtCurrency(amount)}${installStr}</td>
+      ${shareCell}
     </tr>`;
   }).join('');
 
-  const total = expenses.reduce((s, e) => s + e.amount, 0);
-
-  // Detalhamento da divisão: por despesa (quanto cada um paga) + total por pessoa.
-  const splitExpenses = expenses.filter((e) => e.split);
-  const owedTotals: Record<string, number> = {};
-  let yourTotal = 0;
-
-  const splitBlocks = splitExpenses.map((e) => {
-    const result = calculateSplit(e.amount, e.split!);
-    yourTotal += result.yourShare;
-    const memberRows = e.split!.members.map((m) => {
-      const amt = result.perPerson[m] ?? 0;
-      owedTotals[m] = (owedTotals[m] ?? 0) + amt;
-      return `<tr><td>${nameOf(m)}</td><td style="text-align:right;font-weight:600;color:#1F9D55">${fmtCurrency(amt)}</td></tr>`;
-    }).join('');
-    return `<div class="split-card">
-      <div class="split-title">${e.title} — ${fmtCurrency(e.amount)}</div>
-      <table class="split-table">
-        <tbody>
-          ${memberRows}
-          <tr><td>Você</td><td style="text-align:right;font-weight:600">${fmtCurrency(result.yourShare)}</td></tr>
-        </tbody>
-      </table>
-    </div>`;
-  }).join('');
-
-  const summaryRows = Object.entries(owedTotals)
-    .sort((a, b) => b[1] - a[1])
-    .map(([id, amt]) => `<tr><td>${nameOf(id)}</td><td style="text-align:right;font-weight:700;color:#1F9D55">${fmtCurrency(amt)}</td></tr>`)
-    .join('');
-
-  const splitSection = incDiv && splitExpenses.length > 0 ? `
-    <h2>Divisão de despesas</h2>
-    <p class="hint">Quanto cada pessoa precisa te pagar.</p>
-    <h3>Total a receber por pessoa</h3>
-    <table>
-      <thead><tr><th>Pessoa</th><th style="text-align:right">Total a receber</th></tr></thead>
-      <tbody>
-        ${summaryRows}
-        <tr class="total-row"><td>Sua parte</td><td style="text-align:right">${fmtCurrency(yourTotal)}</td></tr>
-      </tbody>
-    </table>
-    <h3>Por despesa</h3>
-    ${splitBlocks}
-  ` : '';
+  const total = items.reduce((s, { amount }) => s + amount, 0);
+  const shareTotal = incDiv ? items.reduce((s, { expense: e, amount }) => s + (shareOf(e, amount) ?? 0), 0) : 0;
 
   return `<!DOCTYPE html><html><head><meta charset="utf-8">
   <style>
     body{font-family:Roboto,sans-serif;padding:32px;color:#1B1B21;max-width:800px;margin:0 auto}
     h1{font-size:24px;color:#5145CD;margin-bottom:4px}
-    h2{font-size:18px;color:#5145CD;margin-top:32px;margin-bottom:2px}
-    h3{font-size:14px;color:#47464F;margin-top:20px;margin-bottom:8px}
     .period{font-size:14px;color:#47464F;margin-bottom:24px}
-    .hint{font-size:12px;color:#787680;margin-top:0;margin-bottom:12px}
     table{width:100%;border-collapse:collapse;font-size:13px}
     th{background:#E5DEFF;color:#170564;padding:10px 12px;text-align:left;font-weight:600}
     td{padding:10px 12px;border-bottom:1px solid #C8C5D2}
     tr:nth-child(even) td{background:#F5F2FB}
     .total-row td{font-weight:700;font-size:15px;border-top:2px solid #5145CD;color:#1B1B21;background:#FFFFFF !important}
-    .split-card{border:1px solid #C8C5D2;border-radius:10px;padding:6px 14px;margin-bottom:10px}
-    .split-title{font-size:13px;font-weight:700;color:#170564;padding:8px 0 2px}
-    .split-table td{border-bottom:1px solid #ECEAF2;font-size:12.5px}
-    .split-table tr:nth-child(even) td{background:transparent}
     .footer{margin-top:24px;font-size:11px;color:#787680;text-align:right}
   </style></head><body>
   <h1>Relatório de Despesas — Get My Finances</h1>
   <p class="period">${periodLabel}</p>
   <table>
-    <thead><tr><th>Data</th><th>Descrição</th><th>Categoria</th><th style="text-align:right">Valor</th></tr></thead>
+    <thead><tr><th>Data</th><th>Descrição</th><th>Categoria</th><th style="text-align:right">Valor</th>${incDiv ? `<th style="text-align:right">${shareLabel}</th>` : ''}</tr></thead>
     <tbody>${rows}
-    <tr class="total-row"><td colspan="3">Total</td><td style="text-align:right">${fmtCurrency(total)}</td></tr>
+    <tr class="total-row"><td colspan="3">Total</td><td style="text-align:right">${fmtCurrency(total)}</td>${incDiv ? `<td style="text-align:right">${fmtCurrency(shareTotal)}</td>` : ''}</tr>
     </tbody>
   </table>
-  ${splitSection}
   <p class="footer">Gerado pelo Get My Finances em ${new Date().toLocaleDateString('pt-BR')}</p>
   </body></html>`;
 }
@@ -153,13 +125,18 @@ export function ReportsScreen({
     }, [filtersActive]),
   );
 
-  const filteredExpenses = (() => {
-    if (scope === 'current') return expenses.filter((e) => getExpenseInvoiceKey(e, cards) === currentKey);
+  const filteredExpenses: FilteredExpense[] = (() => {
+    if (scope === 'current') {
+      return expenses.flatMap((expense) => {
+        const slice = getExpenseInvoiceSlice(expense, cards, currentKey);
+        return slice ? [{ expense, amount: slice.amount, installmentAt: slice.installmentAt }] : [];
+      });
+    }
     if (scope === 'filtered') return filterExpenses(expenses, cards, filterInvoiceKey, filterPersonId, filterSearch);
-    return expenses;
+    return expenses.map((expense) => ({ expense, amount: expense.amount, installmentAt: expense.installments?.current }));
   })();
 
-  const total = filteredExpenses.reduce((s, e) => s + e.amount, 0);
+  const total = filteredExpenses.reduce((s, { amount }) => s + amount, 0);
 
   const personName = filterPersonId ? people.find((p) => p.id === filterPersonId)?.name : undefined;
   const filteredScopeCount = filterExpenses(expenses, cards, filterInvoiceKey, filterPersonId, filterSearch).length;
@@ -183,7 +160,7 @@ export function ReportsScreen({
   const handleExport = async () => {
     setExporting(true);
     try {
-      const html = buildHTML(filteredExpenses, categories, people, incDiv, periodLabel);
+      const html = buildHTML(filteredExpenses, categories, people, incDiv, periodLabel, scope === 'filtered' ? filterPersonId : null);
       const { uri } = await Print.printToFileAsync({ html });
 
       // Renomeia para um nome amigável.

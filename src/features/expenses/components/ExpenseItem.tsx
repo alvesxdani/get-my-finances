@@ -4,10 +4,13 @@ import { Swipeable } from 'react-native-gesture-handler';
 import type { Category, Card, Expense } from '@/shared/types';
 import { colors } from '@/constants/theme';
 import { Icon } from '@/shared/components/Icon';
-import { getCardInvoiceMonthLabel } from '../utils/invoicePeriod';
 
 interface ExpenseItemProps {
   expense: Expense;
+  /** Valor a exibir para o período em foco; padrão: valor total da despesa. */
+  amount?: number;
+  /** Parcela referente ao período em foco (ex: 2 de 10); padrão: a parcela gravada na compra. */
+  installmentAt?: number;
   category?: Category;
   card?: Card;
   onPress: () => void;
@@ -26,8 +29,9 @@ function fmtDate(dateStr: string) {
   return `${d.getDate()} ${MONTH_NAMES[d.getMonth()]}`;
 }
 
-export function ExpenseItem({ expense, category, card, onPress, onEdit, onDelete }: ExpenseItemProps) {
+export function ExpenseItem({ expense, amount, installmentAt, category, card, onPress, onEdit, onDelete }: ExpenseItemProps) {
   const swipeableRef = useRef<Swipeable>(null);
+  const displayAmount = amount ?? expense.amount;
   const hasBadges = !!card || !!expense.split;
   const hasActions = !!onEdit || !!onDelete;
 
@@ -109,17 +113,16 @@ export function ExpenseItem({ expense, category, card, onPress, onEdit, onDelete
             </Text>
             <Text style={{ fontSize: 12.5, color: colors.onSurfaceVariant }}>
               {fmtDate(expense.date)} · {category?.label ?? 'Sem categoria'}
-              {card ? ` · Fatura ${getCardInvoiceMonthLabel(expense, card)}` : ''}
             </Text>
           </View>
 
           <View style={{ alignItems: 'flex-end' }}>
             <Text style={{ fontSize: 16, fontWeight: '700', color: colors.onSurface }}>
-              {fmtCurrency(expense.amount)}
+              {fmtCurrency(displayAmount)}
             </Text>
             {expense.installments && (
               <Text style={{ fontSize: 11, color: colors.onSurfaceVariant }}>
-                {expense.installments.current}/{expense.installments.count}x
+                {installmentAt ?? expense.installments.current}/{expense.installments.count}x
               </Text>
             )}
           </View>

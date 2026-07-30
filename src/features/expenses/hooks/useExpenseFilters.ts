@@ -1,7 +1,15 @@
 import { useMemo } from 'react';
 import type { Card, Expense } from '@/shared/types';
-import { getExpenseInvoiceKey, generateInvoicePeriods } from '../utils/invoicePeriod';
+import { getExpenseInvoiceSlice, generateInvoicePeriods } from '../utils/invoicePeriod';
 import { useAppData } from '@/shared/context/AppDataContext';
+
+export interface FilteredExpense {
+  expense: Expense;
+  /** Valor que entra neste período: a parcela, se a despesa for parcelada. */
+  amount: number;
+  /** Número da parcela (1-based) referente a este período, se parcelada. */
+  installmentAt?: number;
+}
 
 export function filterExpenses(
   expenses: Expense[],
@@ -10,13 +18,18 @@ export function filterExpenses(
   personId: string | null,
   search: string,
   now: Date = new Date(),
-): Expense[] {
-  return expenses.filter((e) => {
-    if (getExpenseInvoiceKey(e, cards, now) !== invoiceKey) return false;
-    if (personId && !e.split?.members.includes(personId)) return false;
-    if (search && !e.title.toLowerCase().includes(search.toLowerCase())) return false;
-    return true;
-  });
+): FilteredExpense[] {
+  const result: FilteredExpense[] = [];
+
+  for (const expense of expenses) {
+    const slice = getExpenseInvoiceSlice(expense, cards, invoiceKey, now);
+    if (!slice) continue;
+    if (personId && !expense.split?.members.includes(personId)) continue;
+    if (search && !expense.title.toLowerCase().includes(search.toLowerCase())) continue;
+    result.push({ expense, amount: slice.amount, installmentAt: slice.installmentAt });
+  }
+
+  return result;
 }
 
 export function useExpenseFilters(expenses: Expense[]) {
@@ -34,7 +47,7 @@ export function useExpenseFilters(expenses: Expense[]) {
     [expenses, cards, invoiceKey, personId, search],
   );
 
-  const total = useMemo(() => filtered.reduce((s, e) => s + e.amount, 0), [filtered]);
+  const total = useMemo(() => filtered.reduce((s, f) => s + f.amount, 0), [filtered]);
 
   return {
     filtered,

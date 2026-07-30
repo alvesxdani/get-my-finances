@@ -118,10 +118,12 @@ export function ExpensesScreen({
             </Text>
           </View>
         )}
-        {filters.filtered.map((e) => (
+        {filters.filtered.map(({ expense: e, amount, installmentAt }) => (
           <ExpenseItem
             key={e.id}
             expense={e}
+            amount={amount}
+            installmentAt={installmentAt}
             category={categories.find((c) => c.id === e.categoryId)}
             card={cards.find((c) => c.id === e.cardId) ?? undefined}
             onPress={() => setSelectedExpense(e)}

@@ -13,37 +13,62 @@ function indexToKey(idx: number): string {
   return `${year}-${String(month + 1).padStart(2, '0')}`;
 }
 
-/** Índice de fatura de uma despesa: pelo ciclo do cartão, se houver, senão pelo mês-calendário. */
-function expenseInvoiceIndex(expense: Expense, cards: Card[]): number {
-  const card = expense.cardId ? cards.find((c) => c.id === expense.cardId) : undefined;
+function keyToIndex(key: string): number {
+  const [year, month] = key.split('-').map(Number);
+  return year * 12 + (month - 1);
+}
+
+function cardOf(expense: Expense, cards: Card[]): Card | undefined {
+  return expense.cardId ? cards.find((c) => c.id === expense.cardId) : undefined;
+}
+
+/** Índice de fatura em que a compra caiu (a 1ª parcela, se parcelada). */
+function purchaseInvoiceIndex(expense: Expense, cards: Card[]): number {
+  const card = cardOf(expense, cards);
   const purchaseDate = new Date(`${expense.date}T12:00:00`);
   return card ? invoiceIndexOfDate(purchaseDate, card.closingDay) : calendarIndex(purchaseDate);
 }
 
-/** Índice da fatura "aberta agora" para uma despesa (mesmo cartão/regra que expenseInvoiceIndex). */
+/** Índice da fatura aberta agora, no ciclo do cartão desta despesa (ou mês-calendário, sem cartão). */
 function currentInvoiceIndexFor(expense: Expense, cards: Card[], now: Date): number {
-  const card = expense.cardId ? cards.find((c) => c.id === expense.cardId) : undefined;
+  const card = cardOf(expense, cards);
   return card ? invoiceIndexOfDate(now, card.closingDay) : calendarIndex(now);
 }
 
-/**
- * Quantos ciclos de fatura atrás de hoje uma despesa está. Despesas em
- * cartão seguem o ciclo de fechamento do próprio cartão (mesma regra usada
- * na tela de Cartões); despesas sem cartão seguem o mês-calendário.
- */
-export function getExpenseInvoiceOffset(expense: Expense, cards: Card[], now: Date = new Date()): number {
-  return currentInvoiceIndexFor(expense, cards, now) - expenseInvoiceIndex(expense, cards);
+export interface ExpenseInvoiceSlice {
+  /** Valor que entra nesta fatura/período: a parcela, se a despesa for parcelada. */
+  amount: number;
+  /** Número da parcela (1-based) referente a este período, se a despesa for parcelada. */
+  installmentAt?: number;
 }
 
 /**
- * Chave da despesa: "0" se ela está na fatura ainda aberta (independente do
- * mês-calendário); caso contrário, o mês-calendário em que a fatura dela
- * fechou (ex: "2026-07"), pra bater com o chip "Jul/26" mesmo quando "hoje"
- * já está em julho e "Atual" aponta pra uma fatura de agosto.
+ * Se esta despesa tem uma parcela dentro do período `key` ('0' = fatura ainda
+ * aberta; senão "YYYY-MM"), retorna o valor dela nesse período — undefined
+ * caso contrário. Uma compra parcelada pode "aparecer" em vários períodos, um
+ * por parcela, cada um com o valor de 1 parcela (mesma regra de ciclo da tela
+ * de Cartões); sem cartão, a despesa não parcela e só existe no mês-calendário
+ * da compra.
  */
-export function getExpenseInvoiceKey(expense: Expense, cards: Card[], now: Date = new Date()): string {
-  if (getExpenseInvoiceOffset(expense, cards, now) === 0) return '0';
-  return indexToKey(expenseInvoiceIndex(expense, cards));
+export function getExpenseInvoiceSlice(
+  expense: Expense,
+  cards: Card[],
+  key: string,
+  now: Date = new Date(),
+): ExpenseInvoiceSlice | undefined {
+  const purchaseIdx = purchaseInvoiceIndex(expense, cards);
+  const targetIdx = key === '0' ? currentInvoiceIndexFor(expense, cards, now) : keyToIndex(key);
+
+  if (expense.installments && expense.installments.count > 1) {
+    const { count, current } = expense.installments;
+    // A data da compra ancora a parcela `current`; a 1ª parcela cai
+    // `current - 1` faturas antes dela.
+    const firstIdx = purchaseIdx - (current - 1);
+    if (targetIdx < firstIdx || targetIdx >= firstIdx + count) return undefined;
+    return { amount: expense.amount / count, installmentAt: targetIdx - firstIdx + 1 };
+  }
+
+  return targetIdx === purchaseIdx ? { amount: expense.amount } : undefined;
 }
 
 export function generateInvoicePeriods(monthsBack = 6, now: Date = new Date()): InvoicePeriod[] {
@@ -69,14 +94,4 @@ export function generateInvoicePeriods(monthsBack = 6, now: Date = new Date()): 
 
 export function getCurrentInvoiceKey(): string {
   return '0';
-}
-
-/**
- * Mês (abreviado) em que a fatura do cartão que contém esta despesa fecha.
- * Pode diferir do mês da compra quando ela cai depois do dia de fechamento.
- */
-export function getCardInvoiceMonthLabel(expense: Expense, card: Card): string {
-  const purchaseDate = new Date(`${expense.date}T12:00:00`);
-  const idx = invoiceIndexOfDate(purchaseDate, card.closingDay);
-  return MONTH_NAMES_SHORT[((idx % 12) + 12) % 12];
 }
