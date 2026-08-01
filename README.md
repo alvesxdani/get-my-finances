@@ -90,4 +90,44 @@ npm run lint      # roda o ESLint (expo lint)
 
 ## Build e distribuição
 
-Builds de desenvolvimento, preview e produção são feitos via [EAS Build](https://docs.expo.dev/build/introduction/) (configuração em `eas.json`).
+Builds de desenvolvimento e preview são feitos via [EAS Build](https://docs.expo.dev/build/introduction/) (configuração em `eas.json`).
+
+### Build de produção 100% local (Android)
+
+O app também builda e assina localmente, sem depender do EAS. A assinatura de
+release usa uma keystore própria em `android-signing/` (fora de `android/`,
+que é sempre regenerada pelo `expo prebuild` — por isso a keystore fica fora
+dela). O plugin [plugins/withAndroidReleaseSigning.js](plugins/withAndroidReleaseSigning.js)
+reinjeta essa configuração no `build.gradle` a cada prebuild.
+
+1. Gere a keystore (só precisa fazer isso **uma vez**; guarde o arquivo e as
+   senhas em backup seguro — perdê-los impede atualizar o app publicado sob a
+   mesma ficha na Play Store):
+
+   ```bash
+   mkdir -p android-signing
+   keytool -genkeypair -v -storetype JKS -keystore android-signing/release.keystore \
+     -alias getmyfinances-release -keyalg RSA -keysize 2048 -validity 10000
+   ```
+
+   Crie `android-signing/release.keystore.properties` com as senhas escolhidas:
+
+   ```
+   storeFile=android-signing/release.keystore
+   storePassword=<senha da keystore>
+   keyAlias=getmyfinances-release
+   keyPassword=<senha da chave>
+   ```
+
+2. Gere os arquivos nativos e builde:
+
+   ```bash
+   npx expo prebuild --platform android
+   echo "sdk.dir=$ANDROID_HOME" > android/local.properties   # se ainda não existir
+   cd android
+   ./gradlew bundleRelease   # gera o .aab (Play Store), em app/build/outputs/bundle/release/
+   ./gradlew assembleRelease # gera o .apk (instalação direta), em app/build/outputs/apk/release/
+   ```
+
+Sem a keystore configurada, o build de release cai automaticamente para a
+assinatura de debug (não serve pra publicar, mas não quebra o build).
