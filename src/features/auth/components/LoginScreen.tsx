@@ -13,9 +13,9 @@ export function LoginScreen() {
     setError(null);
     try {
       await signInWithGoogle();
-    } catch (err) {
+    } catch (err: any) {
       console.error('signInWithGoogle failed', err);
-      setError('Falha ao autenticar. Tente novamente.');
+      setError(err?.message || 'Falha ao autenticar. Tente novamente.');
     } finally {
       setLoading(false);
     }

@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import type { Card, Category, Expense, Person, Split } from '@/shared/types';
 import { colors } from '@/constants/theme';
 import { Icon } from '@/shared/components/Icon';
@@ -152,6 +152,10 @@ export function AddExpenseModal({
       onRequestClose={handleClose}
       onShow={() => { if (!isEdit) setTimeout(() => amountRef.current?.focus(), 100); }}
     >
+      {/* O Modal do RN cria uma nova hierarquia nativa no iOS; sem este
+      SafeAreaProvider próprio, os insets de safe area ficam zerados e o
+      cabeçalho fica atrás da status bar. */}
+      <SafeAreaProvider>
       <SafeAreaView style={{ flex: 1, backgroundColor: colors.surface }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, padding: 12, paddingBottom: 10 }}>
           <Pressable onPress={handleClose} style={{ width: 42, height: 42, alignItems: 'center', justifyContent: 'center' }}>
@@ -444,6 +448,7 @@ export function AddExpenseModal({
         </View>
         </KeyboardAvoidingView>
       </SafeAreaView>
+      </SafeAreaProvider>
 
       <PersonSheet
         visible={personSheetVisible}

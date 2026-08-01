@@ -10,7 +10,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { CardVisual } from './CardVisual';
 import type { Card } from '@/shared/types';
 import { colors } from '@/constants/theme';
@@ -82,6 +82,10 @@ export function AddCardModal({ visible, onClose, onSave }: AddCardModalProps) {
 
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={handleClose}>
+      {/* O Modal do RN cria uma nova hierarquia nativa no iOS; sem este
+      SafeAreaProvider próprio, os insets de safe area ficam zerados e o
+      cabeçalho fica atrás da status bar. */}
+      <SafeAreaProvider>
       <SafeAreaView style={{ flex: 1, backgroundColor: colors.surface }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, padding: 12, paddingBottom: 6 }}>
           <Pressable onPress={handleClose} style={{ width: 42, height: 42, alignItems: 'center', justifyContent: 'center' }}>
@@ -206,6 +210,7 @@ export function AddCardModal({ visible, onClose, onSave }: AddCardModalProps) {
           </View>
         </KeyboardAvoidingView>
       </SafeAreaView>
+      </SafeAreaProvider>
     </Modal>
   );
 }
