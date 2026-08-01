@@ -12,10 +12,30 @@
       "distribution": "internal",
       "android": {
         "buildType": "apk"
+      },
+      "env": {
+        "EXPO_PUBLIC_FIREBASE_API_KEY": "AIzaSyCoQxDWxk3o7C4XqclPcZPG7KKHhA5WcdA",
+        "EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN": "cadastro-financas.firebaseapp.com",
+        "EXPO_PUBLIC_FIREBASE_PROJECT_ID": "cadastro-financas",
+        "EXPO_PUBLIC_FIREBASE_STORAGE_BUCKET": "cadastro-financas.firebasestorage.app",
+        "EXPO_PUBLIC_FIREBASE_MESSAGING_SENDER_ID": "311587292616",
+        "EXPO_PUBLIC_FIREBASE_APP_ID": "1:311587292616:web:3e6f4d921aa7adc1e1acfd",
+        "EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID": "311587292616-ceavlcps77i2oapfsusuj22140955ujt.apps.googleusercontent.com",
+        "EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID": "311587292616-kdoasaioo8pu01ui43lel8o3sq28f0p2.apps.googleusercontent.com"
       }
     },
     "production": {
-      "autoIncrement": true
+      "autoIncrement": true,
+      "env": {
+        "EXPO_PUBLIC_FIREBASE_API_KEY": "AIzaSyCoQxDWxk3o7C4XqclPcZPG7KKHhA5WcdA",
+        "EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN": "cadastro-financas.firebaseapp.com",
+        "EXPO_PUBLIC_FIREBASE_PROJECT_ID": "cadastro-financas",
+        "EXPO_PUBLIC_FIREBASE_STORAGE_BUCKET": "cadastro-financas.firebasestorage.app",
+        "EXPO_PUBLIC_FIREBASE_MESSAGING_SENDER_ID": "311587292616",
+        "EXPO_PUBLIC_FIREBASE_APP_ID": "1:311587292616:web:3e6f4d921aa7adc1e1acfd",
+        "EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID": "311587292616-ceavlcps77i2oapfsusuj22140955ujt.apps.googleusercontent.com",
+        "EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID": "311587292616-kdoasaioo8pu01ui43lel8o3sq28f0p2.apps.googleusercontent.com"
+      }
     }
   },
   "submit": {

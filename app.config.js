@@ -1,7 +1,7 @@
 // Config dinâmica para permitir injetar o google-services.json via env var do
 // EAS (arquivo fora do git). Em build local, cai no arquivo local.
-const iosClientId = process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID;
-const iosUrlScheme = iosClientId ? `com.googleusercontent.apps.${iosClientId.split('.')[0]}` : undefined;
+const iosClientId = process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID || '311587292616-kdoasaioo8pu01ui43lel8o3sq28f0p2.apps.googleusercontent.com';
+const iosUrlScheme = `com.googleusercontent.apps.${iosClientId.split('.')[0]}`;
 
 export default {
   expo: {
@@ -41,14 +41,17 @@ export default {
       [
         'expo-splash-screen',
         {
-          backgroundColor: '#208AEF',
+          backgroundColor: '#5145CD',
+          image: './assets/images/splash-icon.png',
+          imageWidth: 120,
           android: {
             image: './assets/images/splash-icon.png',
-            imageWidth: 76,
+            imageWidth: 120,
           },
         },
       ],
       'expo-sharing',
+      './plugins/withAndroidReleaseSigning',
     ],
     experiments: {
       typedRoutes: true,
