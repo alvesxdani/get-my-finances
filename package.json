@@ -64,6 +64,7 @@
     "ios": "expo run:ios",
     "web": "expo start --web",
     "lint": "expo lint",
+    "build:ios-local": "bash ./scripts/build-ios-local.sh",
     "postinstall": "patch-package"
   },
   "private": true
