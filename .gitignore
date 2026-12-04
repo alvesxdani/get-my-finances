@@ -50,3 +50,8 @@ example
 # keystore de assinatura de produção — nunca commitar (perdê-la impede
 # atualizar o app publicado sob a mesma ficha na Play Store)
 /android-signing
+
+# Firebase emulators
+firestore-debug.log
+firebase-debug.log
+ui-debug.log
