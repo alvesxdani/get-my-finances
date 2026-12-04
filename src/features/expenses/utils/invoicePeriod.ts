@@ -1,21 +1,15 @@
 import type { Card, Expense, InvoicePeriod } from '@/shared/types';
-import { invoiceIndexOfDate } from '@/features/cards/utils/cardInvoice';
+import {
+  anchoredInvoiceIndex,
+  indexToInvoiceKey as indexToKey,
+  invoiceIndexOfDate,
+  invoiceKeyToIndex as keyToIndex,
+} from '@/features/cards/utils/cardInvoice';
 
 const MONTH_NAMES_SHORT = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
 
 function calendarIndex(date: Date): number {
   return date.getFullYear() * 12 + date.getMonth();
-}
-
-function indexToKey(idx: number): string {
-  const year = Math.floor(idx / 12);
-  const month = ((idx % 12) + 12) % 12;
-  return `${year}-${String(month + 1).padStart(2, '0')}`;
-}
-
-function keyToIndex(key: string): number {
-  const [year, month] = key.split('-').map(Number);
-  return year * 12 + (month - 1);
 }
 
 function cardOf(expense: Expense, cards: Card[]): Card | undefined {
@@ -49,6 +43,10 @@ export interface ExpenseInvoiceSlice {
  * por parcela, cada um com o valor de 1 parcela (mesma regra de ciclo da tela
  * de Cartões); sem cartão, a despesa não parcela e só existe no mês-calendário
  * da compra.
+ *
+ * Linhas ancoradas (`invoiceKey`, vindas do banco) só existem na competência
+ * indicada, com o valor cheio; `installmentAt` repete `installments.current`
+ * apenas para exibição.
  */
 export function getExpenseInvoiceSlice(
   expense: Expense,
@@ -56,8 +54,17 @@ export function getExpenseInvoiceSlice(
   key: string,
   now: Date = new Date(),
 ): ExpenseInvoiceSlice | undefined {
-  const purchaseIdx = purchaseInvoiceIndex(expense, cards);
   const targetIdx = key === '0' ? currentInvoiceIndexFor(expense, cards, now) : keyToIndex(key);
+
+  const anchoredIdx = anchoredInvoiceIndex(expense);
+  if (anchoredIdx !== undefined) {
+    if (targetIdx !== anchoredIdx) return undefined;
+    return expense.installments && expense.installments.count > 1
+      ? { amount: expense.amount, installmentAt: expense.installments.current }
+      : { amount: expense.amount };
+  }
+
+  const purchaseIdx = purchaseInvoiceIndex(expense, cards);
 
   if (expense.installments && expense.installments.count > 1) {
     const { count, current } = expense.installments;

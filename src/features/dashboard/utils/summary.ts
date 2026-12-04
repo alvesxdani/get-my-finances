@@ -1,5 +1,9 @@
 import type { Card, Expense } from '@/shared/types';
-import { getCardInvoiceItems, type CardInvoiceItem } from '@/features/cards/utils/cardInvoice';
+import {
+  anchoredInvoiceIndex,
+  getCardInvoiceItems,
+  type CardInvoiceItem,
+} from '@/features/cards/utils/cardInvoice';
 import { calculateSplit } from '@/features/expenses/utils/splitCalc';
 
 export interface InvoiceSummary {
@@ -35,7 +39,8 @@ export function computeInvoiceSummary(
     // A divisão é definida sobre o valor TOTAL da compra. Na fatura entra só a
     // parte que cabe nesta parcela, então escalamos pela fração da parcela
     // (1/nº de parcelas para compras parceladas; 1 para compras à vista).
-    const factor = amount / expense.amount;
+    // Linhas ancoradas (`invoiceKey`) já são o valor desta fatura: fator 1.
+    const factor = anchoredInvoiceIndex(expense) !== undefined ? 1 : amount / expense.amount;
     const { perPerson } = calculateSplit(expense.amount, expense.split);
     for (const [personId, value] of Object.entries(perPerson)) {
       const share = value * factor;
