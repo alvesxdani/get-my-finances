@@ -46,7 +46,7 @@ export default function RootLayout() {
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <PaperProvider theme={theme}>
-        <StatusBar style="dark" backgroundColor={colors.surface} />
+        <StatusBar style="dark" />
         <AuthGuard>
           <Slot />
         </AuthGuard>
