@@ -1,0 +1,168 @@
+rules_version = '2';
+
+// Regras do Cloud Firestore do Get My Finances (projeto `cadastro-financas`).
+//
+// Base: regras publicadas no projeto (lidas em 06/12/2026) + validação de
+// tipo/tamanho dos campos que o app grava (expenses, cards, people), para que
+// um cliente adulterado não grave documentos gigantes ou com tipos errados.
+// As validações só olham campos conhecidos (sem `hasOnly`), então campos extras
+// de outras versões do app (ex.: `importRef`, `external`) continuam permitidos.
+//
+// Origem bancária (Open Finance):
+// - `users/{uid}/connections/*`: o cliente só lê; quem escreve é o servidor
+//   (Cloud Functions com Admin SDK, que ignora estas regras).
+// - `importRef` com `source == 'openfinance'` em despesas e `external` em
+//   cartões: o cliente não cria, não altera e não remove.
+//
+// NÃO publicar sem testar no emulador e sem autorização:
+//   firebase deploy --only firestore:rules
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isOwner(userId) {
+      return request.auth != null && request.auth.uid == userId;
+    }
+
+    // ---- Validação de campos ---------------------------------------------
+
+    function optString(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    function optNumber(data, key) {
+      return !(key in data) || (data[key] is number);
+    }
+
+    function optIntInRange(data, key, min, max) {
+      return !(key in data) || (data[key] is int && data[key] >= min && data[key] <= max);
+    }
+
+    function validExpense(d) {
+      return d.get('title', '') is string
+        && d.get('title', '').size() <= 200
+        && d.get('amount', 0) is number
+        && d.get('amount', 0) >= 0
+        && d.get('amount', 0) < 100000000
+        && optString(d, 'date', 10)
+        && optString(d, 'categoryId', 64)
+        && (!('cardId' in d) || d.cardId == null || (d.cardId is string && d.cardId.size() <= 64))
+        && (!('installments' in d) || (d.installments is map
+              && d.installments.get('count', 1) is int
+              && d.installments.get('count', 1) >= 1
+              && d.installments.get('count', 1) <= 120
+              && d.installments.get('current', 1) is int
+              && d.installments.get('current', 1) >= 1
+              && d.installments.get('current', 1) <= 120))
+        && (!('split' in d) || (d.split is map
+              && d.split.get('type', 'equal') in ['equal', 'custom', 'full']
+              && d.split.get('members', []) is list
+              && d.split.get('members', []).size() <= 50));
+    }
+
+    function validCard(d) {
+      return optString(d, 'name', 60)
+        && optString(d, 'brand', 20)
+        && optString(d, 'last4', 4)
+        && optString(d, 'color', 20)
+        && optIntInRange(d, 'closingDay', 1, 31)
+        && optIntInRange(d, 'dueDay', 1, 31)
+        && optNumber(d, 'limit');
+    }
+
+    function validPerson(d) {
+      return optString(d, 'name', 100)
+        && optString(d, 'phone', 20)
+        && optString(d, 'color', 20);
+    }
+
+    // ---- Origem bancária ------------------------------------------------
+
+    function importRefOf(data) {
+      return data.get('importRef', null);
+    }
+
+    // Linhas que vêm do agregador Open Finance só podem nascer no servidor.
+    function isServerImportRef(ref) {
+      return ref != null && ref.get('source', null) == 'openfinance';
+    }
+
+    function importRefUnchanged() {
+      return importRefOf(request.resource.data) == importRefOf(resource.data);
+    }
+
+    // Fase 1 (importação de arquivo no app): o cliente ainda grava importRef
+    // de OFX/CSV/PDF. Quando a importação de arquivo também for para o
+    // servidor, trocar as duas funções abaixo por:
+    //
+    //   function canCreateImportRef() {
+    //     return !('importRef' in request.resource.data);
+    //   }
+    //   function canUpdateImportRef() {
+    //     return importRefUnchanged();
+    //   }
+    function canCreateImportRef() {
+      return !isServerImportRef(importRefOf(request.resource.data));
+    }
+
+    function canUpdateImportRef() {
+      return importRefUnchanged()
+        || (!isServerImportRef(importRefOf(request.resource.data))
+            && !isServerImportRef(importRefOf(resource.data)));
+    }
+
+    // ---- Documento do usuário --------------------------------------------
+
+    match /users/{userId} {
+      allow read, write: if isOwner(userId);
+    }
+
+    // ---- Despesas ----------------------------------------------------------
+
+    match /users/{userId}/expenses/{expenseId} {
+      allow read, delete: if isOwner(userId);
+      allow create: if isOwner(userId)
+        && canCreateImportRef()
+        && validExpense(request.resource.data);
+      allow update: if isOwner(userId)
+        && canUpdateImportRef()
+        && validExpense(request.resource.data);
+    }
+
+    // ---- Cartões -----------------------------------------------------------
+
+    match /users/{userId}/cards/{cardId} {
+      allow read, delete: if isOwner(userId);
+      // `external` (vínculo com a conta no agregador) é só do servidor.
+      allow create: if isOwner(userId)
+        && !('external' in request.resource.data)
+        && validCard(request.resource.data);
+      allow update: if isOwner(userId)
+        && request.resource.data.get('external', null) == resource.data.get('external', null)
+        && validCard(request.resource.data);
+    }
+
+    // ---- Pessoas -----------------------------------------------------------
+
+    match /users/{userId}/people/{personId} {
+      allow read, delete: if isOwner(userId);
+      allow create, update: if isOwner(userId) && validPerson(request.resource.data);
+    }
+
+    // ---- Conexões Open Finance (escritas só pelo servidor) -----------------
+
+    match /users/{userId}/connections/{document=**} {
+      allow read: if isOwner(userId);
+      allow write: if false;
+    }
+
+    // ---- Demais coleções do usuário (invoices, importBatches...) -----------
+
+    match /users/{userId}/{collection}/{document=**} {
+      allow read, write: if isOwner(userId)
+        && !(collection in ['expenses', 'cards', 'people', 'connections']);
+    }
+
+    // Qualquer outro caminho: negado (padrão do Firestore).
+  }
+}
