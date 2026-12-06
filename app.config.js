@@ -22,6 +22,11 @@ export default {
         foregroundImage: './assets/icons/adaptive-foreground.png',
       },
       predictiveBackGestureEnabled: false,
+      // Dados financeiros: sem backup automático/adb backup do AsyncStorage
+      // (sessão do Firebase e cache do Firestore).
+      allowBackup: false,
+      // Permissão de overlay herdada das libs de debug; o app não usa.
+      blockedPermissions: ['android.permission.SYSTEM_ALERT_WINDOW'],
       package: 'com.alvesxdani.getmyfinances',
       googleServicesFile: process.env.GOOGLE_SERVICES_JSON ?? './google-services.json',
     },

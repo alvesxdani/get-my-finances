@@ -16,6 +16,19 @@ if (releaseKeystorePropertiesFile.exists()) {
 }
 `;
 
+// Sem a keystore, o buildType release cairia na chave de debug (senha pública
+// "android") e geraria um APK/AAB "de produção" assinado com ela. Falha o build
+// de release nesse caso. No EAS Build (EAS_BUILD=true) a assinatura é injetada
+// pelo próprio EAS, então a checagem é ignorada.
+const GUARD_MARKER = '// [withAndroidReleaseSigning:guard]';
+
+const RELEASE_GUARD = `${GUARD_MARKER}
+def isReleaseBuildRequested = gradle.startParameter.taskNames.any { it.toLowerCase().contains('release') }
+if (isReleaseBuildRequested && !releaseKeystoreProperties.getProperty('storeFile') && System.getenv('EAS_BUILD') == null) {
+    throw new GradleException('Build de release sem keystore: crie android-signing/release.keystore.properties (storeFile, storePassword, keyAlias, keyPassword). Recusando assinar com a chave de debug.')
+}
+`;
+
 const DEBUG_SIGNING_CONFIG = `        debug {
             storeFile file('debug.keystore')
             storePassword 'android'
@@ -38,15 +51,21 @@ const RELEASE_BUILD_TYPE_ANCHOR = `        release {
             // see https://reactnative.dev/docs/signed-apk-android.
             signingConfig signingConfigs.debug`;
 
-function withAndroidReleaseSigning(config) {
-  return withAppBuildGradle(config, (config) => {
-    let contents = config.modResults.contents;
-
+function applyReleaseSigning(contents) {
     if (!contents.includes(PROPERTIES_MARKER)) {
       contents = contents.replace(
         'apply plugin: "com.facebook.react"\n',
         `apply plugin: "com.facebook.react"\n\n${PROPERTIES_LOADER}`,
       );
+    }
+
+    if (!contents.includes(GUARD_MARKER)) {
+      const loaderEnd = contents.indexOf('releaseKeystoreProperties.load(new FileInputStream(releaseKeystorePropertiesFile))\n}\n');
+      if (loaderEnd === -1) {
+        throw new Error('[withAndroidReleaseSigning] Loader de propriedades não encontrado para inserir a checagem de release.');
+      }
+      const insertAt = loaderEnd + 'releaseKeystoreProperties.load(new FileInputStream(releaseKeystorePropertiesFile))\n}\n'.length;
+      contents = contents.slice(0, insertAt) + RELEASE_GUARD + contents.slice(insertAt);
     }
 
     if (!contents.includes(DEBUG_SIGNING_CONFIG + RELEASE_SIGNING_CONFIG)) {
@@ -69,9 +88,15 @@ function withAndroidReleaseSigning(config) {
       );
     }
 
-    config.modResults.contents = contents;
+    return contents;
+}
+
+function withAndroidReleaseSigning(config) {
+  return withAppBuildGradle(config, (config) => {
+    config.modResults.contents = applyReleaseSigning(config.modResults.contents);
     return config;
   });
 }
 
 module.exports = withAndroidReleaseSigning;
+module.exports.applyReleaseSigning = applyReleaseSigning;

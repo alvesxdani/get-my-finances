@@ -15,7 +15,9 @@ export function useNotificationObserver() {
 
     function redirect(notification: Notifications.Notification) {
       const url = notification.request.content.data?.url;
-      if (typeof url === 'string') router.push(url as Href);
+      // Só navega para rotas internas conhecidas (evita deep link arbitrário
+      // caso um dia a notificação venha de fora do app).
+      if (typeof url === 'string' && /^\/\(tabs\)(\/[\w-]+)?$/.test(url)) router.push(url as Href);
     }
 
     // App aberto a partir da notificação (cold start).

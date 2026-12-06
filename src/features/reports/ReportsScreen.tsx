@@ -13,6 +13,7 @@ import { Icon } from '@/shared/components/Icon';
 import { getCurrentInvoiceKey, getExpenseInvoiceSlice } from '@/features/expenses/utils/invoicePeriod';
 import { filterExpenses, type FilteredExpense } from '@/features/expenses/hooks/useExpenseFilters';
 import { calculateSplit } from '@/features/expenses/utils/splitCalc';
+import { escapeHtml, safeFileName } from './utils/escapeHtml';
 
 interface ReportsScreenProps {
   expenses: Expense[];
@@ -71,8 +72,8 @@ function buildHTML(
       : '';
     return `<tr>
       <td>${dateStr}</td>
-      <td>${e.title}</td>
-      <td>${cat?.label ?? '—'}</td>
+      <td>${escapeHtml(e.title)}</td>
+      <td>${escapeHtml(cat?.label ?? '—')}</td>
       <td style="text-align:right;font-weight:600">${fmtCurrency(amount)}${installStr}</td>
       ${shareCell}
     </tr>`;
@@ -94,15 +95,31 @@ function buildHTML(
     .footer{margin-top:24px;font-size:11px;color:#787680;text-align:right}
   </style></head><body>
   <h1>Relatório de Despesas — Get My Finances</h1>
-  <p class="period">${periodLabel}</p>
+  <p class="period">${escapeHtml(periodLabel)}</p>
   <table>
-    <thead><tr><th>Data</th><th>Descrição</th><th>Categoria</th><th style="text-align:right">Valor</th>${incDiv ? `<th style="text-align:right">${shareLabel}</th>` : ''}</tr></thead>
+    <thead><tr><th>Data</th><th>Descrição</th><th>Categoria</th><th style="text-align:right">Valor</th>${incDiv ? `<th style="text-align:right">${escapeHtml(shareLabel)}</th>` : ''}</tr></thead>
     <tbody>${rows}
     <tr class="total-row"><td colspan="3">Total</td><td style="text-align:right">${fmtCurrency(total)}</td>${incDiv ? `<td style="text-align:right">${fmtCurrency(shareTotal)}</td>` : ''}</tr>
     </tbody>
   </table>
   <p class="footer">Gerado pelo Get My Finances em ${new Date().toLocaleDateString('pt-BR')}</p>
   </body></html>`;
+}
+
+/** Apaga PDFs de relatórios anteriores do cache (contêm dados financeiros). */
+async function purgeOldReports() {
+  const dir = FileSystem.cacheDirectory;
+  if (!dir) return;
+  try {
+    const names = await FileSystem.readDirectoryAsync(dir);
+    await Promise.all(
+      names
+        .filter((n) => n.startsWith('GetMyFinances-') && n.endsWith('.pdf'))
+        .map((n) => FileSystem.deleteAsync(`${dir}${n}`, { idempotent: true })),
+    );
+  } catch {
+    // Limpeza best-effort.
+  }
 }
 
 export function ReportsScreen({
@@ -146,7 +163,7 @@ export function ReportsScreen({
       ? `Filtrado${personName ? ` · ${personName}` : ''}`
       : 'Todas as despesas';
 
-  const fileName = `GetMyFinances-${periodLabel.replace(/[\s/]+/g, '-')}.pdf`;
+  const fileName = `GetMyFinances-${safeFileName(periodLabel) || 'relatorio'}.pdf`;
 
   // Compartilhar (iOS, ou fallback se o "Abrir com" falhar).
   const shareFallback = async (fileUri: string) => {
@@ -160,6 +177,7 @@ export function ReportsScreen({
   const handleExport = async () => {
     setExporting(true);
     try {
+      await purgeOldReports();
       const html = buildHTML(filteredExpenses, categories, people, incDiv, periodLabel, scope === 'filtered' ? filterPersonId : null);
       const { uri } = await Print.printToFileAsync({ html });
 
@@ -168,6 +186,7 @@ export function ReportsScreen({
       try {
         const dest = `${FileSystem.cacheDirectory}${fileName}`;
         await FileSystem.copyAsync({ from: uri, to: dest });
+        await FileSystem.deleteAsync(uri, { idempotent: true });
         fileUri = dest;
       } catch {
         fileUri = uri;
